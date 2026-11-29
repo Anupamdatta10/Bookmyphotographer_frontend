@@ -55,6 +55,40 @@ function mapPhotographer(user) {
   };
 }
 
+function matchesPhotographerSearch(user, search) {
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  if (!normalizedSearch) return true;
+  const gears = Array.isArray(user.specialties)
+    ? user.specialties
+    : user.specialties
+      ? String(user.specialties).split(",")
+      : [];
+  return [user.name, ...gears]
+    .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedSearch));
+}
+
+function mergePhotographersById(...groups) {
+  const unique = new Map();
+  groups.flat().forEach((user) => unique.set(String(user._id || user.id), user));
+  return [...unique.values()];
+}
+
+async function getGearSearchParams(baseParams, search, signal) {
+  if (!search.trim()) return [];
+  const response = await fetch(`${BACKEND_URL}/api/photographers/specialties`, { signal });
+  if (!response.ok) return [];
+  const specialties = await response.json().catch(() => []);
+  const term = search.trim().toLocaleLowerCase();
+  return (Array.isArray(specialties) ? specialties : [])
+    .filter((specialty) => String(specialty).toLocaleLowerCase().includes(term))
+    .map((specialty) => {
+      const params = new URLSearchParams(baseParams);
+      params.delete("search");
+      params.set("specialty", specialty);
+      return params;
+    });
+}
+
 function dateKey(year, month, day) {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -424,32 +458,26 @@ export default function Home() {
       if (selectedAvailabilityDate) params.set("availableDate", selectedAvailabilityDate);
 
       try {
-        const response = await fetch(
-          `${BACKEND_URL}/api/photographers?${params.toString()}`,
-          { signal: controller.signal },
-        );
-        const result = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(result?.message || "Could not load photographers.");
-        }
-
+        const requests = [params, ...await getGearSearchParams(params, searchTerm, controller.signal)];
+        const results = await Promise.all(requests.map(async (requestParams) => {
+          const response = await fetch(
+            `${BACKEND_URL}/api/photographers?${requestParams.toString()}`,
+            { signal: controller.signal },
+          );
+          const result = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(result?.message || "Could not load photographers.");
+          return result;
+        }));
         if (isCurrent) {
-          const users = Array.isArray(result?.data) ? result.data : [];
-          const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+          const users = mergePhotographersById(...results.map((entry) => Array.isArray(entry?.data) ? entry.data : []));
           setPhotographers(
             users
               .filter((user) => user.status === "active")
-              .filter((user) =>
-                normalizedSearch
-                  ? String(user.name || "")
-                      .toLocaleLowerCase()
-                      .includes(normalizedSearch)
-                  : true,
-              )
+              .filter((user) => matchesPhotographerSearch(user, searchTerm))
               .map(mapPhotographer),
           );
           setPhotographersPage(1);
-          setPhotographersHasMore(Number(result?.total) > users.length);
+          setPhotographersHasMore(results.some((entry) => Number(entry?.total) > (entry?.data?.length || 0)));
         }
       } catch (error) {
         if (isCurrent && error.name !== "AbortError") {
@@ -491,24 +519,21 @@ export default function Home() {
     if (selectedAvailabilityDate) params.set("availableDate", selectedAvailabilityDate);
 
     try {
-      const response = await fetch(`${BACKEND_URL}/api/photographers?${params.toString()}`);
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error(result?.message || "Could not load more photographers.");
-      }
-      const users = Array.isArray(result?.data) ? result.data : [];
-      const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+      const requests = [params, ...await getGearSearchParams(params, searchTerm)];
+      const results = await Promise.all(requests.map(async (requestParams) => {
+        const response = await fetch(`${BACKEND_URL}/api/photographers?${requestParams.toString()}`);
+        const result = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(result?.message || "Could not load more photographers.");
+        return result;
+      }));
+      const users = mergePhotographersById(...results.map((entry) => Array.isArray(entry?.data) ? entry.data : []));
       const records = users
         .filter((user) => user.status === "active")
-        .filter((user) =>
-          normalizedSearch
-            ? String(user.name || "").toLocaleLowerCase().includes(normalizedSearch)
-            : true,
-        )
+        .filter((user) => matchesPhotographerSearch(user, searchTerm))
         .map(mapPhotographer);
-      setPhotographers((current) => [...current, ...records]);
+      setPhotographers((current) => mergePhotographersById(current, records));
       setPhotographersPage(photographersPage + 1);
-      setPhotographersHasMore((photographersPage + 1) * PAGE_SIZE < Number(result?.total ?? (photographersPage + 1) * PAGE_SIZE + users.length));
+      setPhotographersHasMore(results.some((entry) => (photographersPage + 1) * PAGE_SIZE < Number(entry?.total ?? 0)));
     } catch (error) {
       setPhotographersMoreError(error.message || "Could not load more photographers.");
     } finally {
@@ -800,10 +825,10 @@ export default function Home() {
             <span className={styles.searchIcon}>⌕</span>
             <input
               type="text"
-              placeholder="Search photographers..."
+              placeholder="Search photographers or gears..."
               value={searchTerm}
               onChange={handleSearchChange}
-              aria-label="Search photographers"
+              aria-label="Search photographers or gears"
             />
           </div>
           <div className={styles.filterDropdowns}>
