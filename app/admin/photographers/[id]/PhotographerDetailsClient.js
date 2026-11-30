@@ -11,15 +11,18 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "";
 const FALLBACK_IMAGE = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/defolt_profile_pic.jpg`;
 const GALLERY_PAGE_SIZE = 10;
 const EDITABLE_FIELDS = [
-  ["minimumDailyFees", "Minimum daily fees", "number"],
+  ["name", "Full name", "text"],
+  ["email", "Email address", "email"],
+  ["phone", "Phone", "tel"],
   ["country", "Country", "text"],
   ["state", "State", "text"],
   ["district", "District", "text"],
   ["city", "City", "text"],
   ["address1", "Address 1", "text"],
   ["address2", "Address 2", "text"],
-  ["pincode", "PIN code", "text"],
+  ["pincode", "Postal code", "text"],
   ["proffession", "Profession", "text"],
+  ["minimumDailyFees", "Minimum daily fees (₹)", "number"],
   ["experienceYears", "Experience (years)", "number"],
   ["dob", "Date of birth", "date"],
   ["specialties", "Specialties", "tags"],
@@ -138,11 +141,11 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
   const [galleryHasMore, setGalleryHasMore] = useState(false);
   const [galleryLoadingMore, setGalleryLoadingMore] = useState(false);
   const [galleryMoreError, setGalleryMoreError] = useState("");
-  const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingVideoLinks, setIsSavingVideoLinks] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const [specialtyTags, setSpecialtyTags] = useState([]);
@@ -161,18 +164,16 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
       try {
-        const [profileResponse, galleryResponse, videoResponse] = await Promise.all([
+        const [profileResponse, galleryResponse] = await Promise.all([
           fetch(`${BACKEND_URL}/api/users/${encodeURIComponent(photographerId)}`, { headers }),
           fetch(
             `${BACKEND_URL}/api/photo-galleries/user/${encodeURIComponent(photographerId)}?page=1&limit=${GALLERY_PAGE_SIZE}&sortBy=sequence&sortOrder=asc`,
           ),
-          fetch(`${BACKEND_URL}/api/users/${encodeURIComponent(photographerId)}/profile-videos`, { headers }),
         ]);
 
-        const [profileResult, galleryResult, videoResult] = await Promise.all([
+        const [profileResult, galleryResult] = await Promise.all([
           profileResponse.json().catch(() => null),
           galleryResponse.json().catch(() => null),
-          videoResponse.json().catch(() => null),
         ]);
 
         if (profileResponse.status === 401 || profileResponse.status === 403) {
@@ -197,7 +198,6 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
           setGalleryPage(1);
           setGalleryHasMore(Number(galleryResult?.total) > galleryRecords.length);
           setGalleryMoreError("");
-          setVideos(videoResponse.ok && Array.isArray(videoResult) ? videoResult : []);
         }
       } catch (loadError) {
         if (current) setError(loadError.message || "Could not load photographer details.");
@@ -278,6 +278,54 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
       setSaveError(saveFailure.message || "Could not update photographer details.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function saveProfileVideoLinks(event) {
+    event.preventDefault();
+    setIsSavingVideoLinks(true);
+    setSaveError("");
+    setSaveMessage("");
+    const formData = new FormData(event.currentTarget);
+    const profileVideoLinks = [1, 2, 3]
+      .map((number) => String(formData.get(`profileVideoLink${number}`) || "").trim())
+      .filter(Boolean);
+
+    for (const videoLink of profileVideoLinks) {
+      try {
+        const parsedLink = new URL(videoLink);
+        if (!["http:", "https:"].includes(parsedLink.protocol)) throw new Error();
+      } catch {
+        setSaveError("Enter a valid http:// or https:// video URL.");
+        setIsSavingVideoLinks(false);
+        return;
+      }
+    }
+
+    try {
+      const token = getAccessToken();
+      if (!token) {
+        router.replace("/admin/security");
+        return;
+      }
+      const response = await fetch(`${BACKEND_URL}/api/users/${encodeURIComponent(photographerId)}/admin-profile`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ profileVideoLinks }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.status === 401) {
+        window.localStorage.removeItem("photoConnectUser");
+        router.replace("/admin/security");
+        return;
+      }
+      if (!response.ok) throw new Error(result?.message || "Could not update video links.");
+      setPhotographer((current) => ({ ...current, ...(result?.data ?? result ?? {}), profileVideoLinks }));
+      setSaveMessage("Video links updated.");
+    } catch (saveFailure) {
+      setSaveError(saveFailure.message || "Could not update video links.");
+    } finally {
+      setIsSavingVideoLinks(false);
     }
   }
 
@@ -365,48 +413,6 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
     }
   }
 
-  async function replaceProfileVideo(event, slot) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const file = new FormData(form).get("file");
-    if (!(file instanceof File) || !file.size) {
-      setPhotoError("Choose a video before saving.");
-      return;
-    }
-    setPhotoSaving(`video-${slot}`);
-    setPhotoMessage("");
-    setPhotoError("");
-    try {
-      const token = getAccessToken();
-      if (!token) {
-        router.replace("/admin/security");
-        return;
-      }
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch(`${BACKEND_URL}/api/users/${encodeURIComponent(photographerId)}/admin-profile-videos/${slot}`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-      const result = await response.json().catch(() => null);
-      if (response.status === 401) {
-        window.localStorage.removeItem("photoConnectUser");
-        router.replace("/admin/security");
-        return;
-      }
-      if (!response.ok) throw new Error(result?.message || "Could not update the video.");
-      const updatedVideo = result?.data ?? result;
-      setVideos((current) => [...current.filter((video) => video.slot !== slot), updatedVideo].sort((a, b) => a.slot - b.slot));
-      form.reset();
-      setPhotoMessage(`Profile video ${slot + 1} updated.`);
-    } catch (updateError) {
-      setPhotoError(updateError.message || "Could not update the video.");
-    } finally {
-      setPhotoSaving("");
-    }
-  }
-
   if (loading) return <div className={styles.state}>Loading photographer details...</div>;
   if (error) {
     return (
@@ -479,9 +485,6 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
           {isEditing ? (
             <form onSubmit={savePhotographer}>
               <div className={styles.detailGrid}>
-                <div className={styles.detailItem}><span>Name (cannot be edited)</span><strong>{value(photographer.name)}</strong></div>
-                <div className={styles.detailItem}><span>Email (cannot be edited)</span><strong>{value(photographer.email)}</strong></div>
-                <div className={styles.detailItem}><span>Mobile number (cannot be edited)</span><strong>{value(photographer.phone)}</strong></div>
                 {EDITABLE_FIELDS.map(([field, label, type]) => (
                   <label className={styles.editField} key={field}>
                     <span>{label}</span>
@@ -600,30 +603,29 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
       </section>
 
       <section className={styles.card}>
-        <h2>Profile videos</h2>
-        <div className={styles.mediaGrid}>
-          {[0, 1, 2, 3, 4].map((slot) => {
-            const video = videos.find((item) => item.slot === slot);
-            return (
-              <figure key={slot} className={styles.mediaCard}>
-                {video?.videoUrl ? (
-                  <video className={styles.video} src={mediaUrl(video.videoUrl)} controls preload="metadata">
-                    Your browser does not support video playback.
-                  </video>
-                ) : (
-                  <div className={styles.emptyMedia}>No video in this slot</div>
-                )}
-                <figcaption>{video ? value(video.originalName) : `Video slot ${slot + 1}`}</figcaption>
-                <form className={styles.photoForm} onSubmit={(event) => replaceProfileVideo(event, slot)}>
-                  <label>{video ? "Replace video" : "Add video"}<input type="file" name="file" accept="video/*" /></label>
-                  <button className={styles.saveButton} type="submit" disabled={photoSaving === `video-${slot}`}>
-                    {photoSaving === `video-${slot}` ? "Uploading..." : video ? "Save video" : "Add video"}
-                  </button>
-                </form>
-              </figure>
-            );
-          })}
-        </div>
+        <h2>Video links</h2>
+        <p className={styles.videoLinksDescription}>Add links to the photographer’s videos. Paste a YouTube, Vimeo, or other https:// link.</p>
+        <form onSubmit={saveProfileVideoLinks}>
+          <div className={styles.videoLinksForm}>
+            {[1, 2, 3].map((number) => (
+              <label className={styles.editField} key={number}>
+                <span>Video {number} link</span>
+                <input
+                  name={`profileVideoLink${number}`}
+                  type="url"
+                  defaultValue={photographer.profileVideoLinks?.[number - 1] || ""}
+                  placeholder="https://youtube.com/watch?v=..."
+                  maxLength={2048}
+                />
+              </label>
+            ))}
+          </div>
+          <div className={styles.editActions}>
+            <button className={styles.saveButton} type="submit" disabled={isSavingVideoLinks}>
+              {isSavingVideoLinks ? "Saving..." : "Save video links"}
+            </button>
+          </div>
+        </form>
       </section>
 
       <div className={styles.footerAction}>

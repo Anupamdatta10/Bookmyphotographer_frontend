@@ -323,7 +323,7 @@
   cursor: wait;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .metrics {
     gap: 9px;
   }

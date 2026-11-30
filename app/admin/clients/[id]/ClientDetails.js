@@ -112,7 +112,9 @@ export default function ClientDetails() {
       )
       .map(([key, value]) => [
         formatLabel(key),
-        key === "createdAt" || key === "updatedAt"
+        key === "type" && String(value).toUpperCase() === "PARTNER"
+          ? "Client"
+          : key === "createdAt" || key === "updatedAt"
           ? formatDate(value)
           : formatValue(value),
       ]);

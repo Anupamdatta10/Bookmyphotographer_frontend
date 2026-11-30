@@ -85,6 +85,11 @@
   font-size: 11px;
   text-transform: capitalize;
 }
+.statusPending {
+  border-color: #f1c3c0;
+  background: #fff0ef;
+  color: #c03932;
+}
 .accountDetails {
   min-width: 0;
   padding: 16px 18px;

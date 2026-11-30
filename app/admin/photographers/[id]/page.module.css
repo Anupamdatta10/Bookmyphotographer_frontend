@@ -44,6 +44,8 @@
 .editField:nth-child(even) { padding-left: 14px; }
 .editField input, .editField textarea { width: 100%; min-width: 0; padding: 9px; border: 1px solid #d4e1e4; border-radius: 5px; color: #405967; font: inherit; font-size: 12px; }
 .editField textarea { resize: vertical; }
+.videoLinksDescription { margin: -6px 0 14px; color: #718690; font-size: 12px; }
+.videoLinksForm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
 .tagInput { display: flex; min-width: 0; min-height: 40px; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid #d4e1e4; border-radius: 5px; background: #fff; }
 .tagList { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .tagListItem { display: flex; }
@@ -90,5 +92,6 @@
   .detailItem:nth-child(odd) { border-right: 0; }
   .detailItem:nth-child(even) { padding-left: 0; }
   .editField:nth-child(even) { padding-left: 0; }
+  .videoLinksForm { grid-template-columns: 1fr; }
   .mediaGrid { grid-template-columns: 1fr; }
 }

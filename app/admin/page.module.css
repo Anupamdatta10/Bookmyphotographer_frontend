@@ -7,6 +7,8 @@
 }
 
 .admin {
+    width: 100%;
+    min-width: 0;
     min-height: 100vh;
     display: flex;
     background: #f4f7fb;
@@ -21,6 +23,7 @@
     flex-direction: column;
     width: 254px;
     min-height: 100vh;
+    overflow-y: auto;
     padding: 24px 14px 18px;
     background: #0e2430;
     color: #c6d2d9;
@@ -110,6 +113,7 @@
 
 .workspace {
     width: calc(100% - 254px);
+    min-width: 0;
     min-height: 100vh;
     margin-left: 254px;
 }
@@ -119,12 +123,15 @@
     align-items: center;
     justify-content: space-between;
     height: 70px;
+    min-width: 0;
     padding: 0 5.5%;
     border-bottom: 1px solid #e4eaf0;
     background: #fff;
 }
 
 .breadcrumb {
+    min-width: 0;
+    overflow: hidden;
     color: #7a8a9a;
     font-size: 12px;
 }
@@ -147,6 +154,7 @@
     display: flex;
     align-items: center;
     gap: 22px;
+    flex: 0 0 auto;
 }
 
 .profileMenuWrap {
@@ -338,9 +346,16 @@
 }
 
 .content {
+    width: 100%;
+    min-width: 0;
     max-width: 1350px;
     margin: 0 auto;
     padding: 38px 5.5% 46px;
+}
+
+.content > * {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .pageIntro {
@@ -550,7 +565,10 @@
 }
 
 .tableWrap {
-    overflow: visible;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .tableWrap table {
@@ -981,7 +999,7 @@
     }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
     .sidebar {
         transform: translateX(-100%);
         transition: transform 220ms ease;
@@ -1005,9 +1023,23 @@
         margin-left: 0;
     }
 
+    .sidebar {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(280px, 86vw);
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        padding-top: max(18px, env(safe-area-inset-top));
+        padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
     .topbar {
         height: 62px;
-        padding: 0 18px;
+        gap: 10px;
+        padding: 0 16px;
     }
 
     .menuButton {
@@ -1016,10 +1048,17 @@
 
     .breadcrumb {
         font-size: 10px;
+        flex: 1 1 auto;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .topbarActions {
         gap: 10px;
+    }
+
+    .menuButton {
+        flex: 0 0 auto;
     }
 
     .profileButton span:not(.avatar),
@@ -1028,7 +1067,7 @@
     }
 
     .content {
-        padding: 26px 16px 35px;
+        padding: 24px 18px 35px;
     }
 
     .pageIntro {
@@ -1100,6 +1139,12 @@
     .brand {
         padding-bottom: 24px;
     }
+}
+
+@media (max-width: 480px) {
+    .topbar { padding: 0 11px; }
+    .content { padding: 20px 12px 28px; }
+    .breadcrumb span { margin: 0 5px; }
 }
 
     .securityPage {

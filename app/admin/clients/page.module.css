@@ -51,15 +51,28 @@
 
 .tableWrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table {
   width: 100%;
-  min-width: 680px;
+  min-width: 1000px;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 }
+
+.table th:nth-child(1) { width: 170px; }
+.table th:nth-child(2) { width: 130px; }
+.table th:nth-child(3) { width: 165px; }
+.table th:nth-child(4) { width: 120px; }
+.table th:nth-child(5) { width: 145px; }
+.table th:nth-child(6) { width: 125px; }
+.table th:nth-child(7) { width: 75px; }
+.table th:nth-child(8) { width: 90px; }
 
 .table th {
   padding: 13px 17px;
@@ -76,6 +89,7 @@
   color: #607382;
   font-size: 12px;
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
 .table td strong {
@@ -119,6 +133,8 @@
 }
 
 .bookingId {
+  display: inline-block;
+  min-width: 0;
   font-size: 10px;
   background: #f0f4f8;
   padding: 2px 6px;
@@ -130,11 +146,13 @@
 
 .idCell {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
 }
 
 .copyButton {
+  flex: 0 0 auto;
   background: none;
   border: none;
   cursor: pointer;
@@ -169,7 +187,7 @@
   font-size: 12px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .directoryHeader {
     align-items: stretch;
     flex-direction: column;

@@ -2162,7 +2162,13 @@ export default function ProfilePage() {
                   <span>{profile.email}</span>
                 </div>
                 {!isPartner && (
-                  <span className={styles.status}>
+                  <span
+                    className={`${styles.status} ${
+                      String(profile.status || "").toLowerCase() === "pending"
+                        ? styles.statusPending
+                        : ""
+                    }`}
+                  >
                     {profile.status || "Account"}
                   </span>
                 )}

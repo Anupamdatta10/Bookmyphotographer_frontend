@@ -431,3 +431,10 @@
   .quickActions > div { grid-column: auto; padding-bottom: 4px; }
   .loadError { align-items: flex-start; }
 }
+
+@media (max-width: 480px) {
+  .pageHeader { align-items: stretch; flex-direction: column; gap: 12px; }
+  .headerActions { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .metricGrid { grid-template-columns: 1fr; }
+  .statusRow { grid-template-columns: minmax(0, 1fr) 80px 28px; }
+}
