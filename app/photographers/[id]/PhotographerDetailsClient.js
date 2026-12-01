@@ -80,6 +80,7 @@ export default function PhotographerDetailsClient({ requestedId } = {}) {
     eventDate: [],
     eventLocation: "",
     durationHours: "",
+    feesOffered: "",
     notes: "",
     specialRequirements: "",
   });
@@ -439,6 +440,7 @@ export default function PhotographerDetailsClient({ requestedId } = {}) {
             eventDate: bookingForm.eventDate.filter(Boolean),
             eventLocation: bookingForm.eventLocation,
             durationHours: bookingForm.durationHours,
+            feesOffered: Number(bookingForm.feesOffered),
             notes: bookingForm.notes,
             specialRequirements: bookingForm.specialRequirements,
           }),
@@ -455,6 +457,7 @@ export default function PhotographerDetailsClient({ requestedId } = {}) {
           eventDate: [],
           eventLocation: "",
           durationHours: "",
+          feesOffered: "",
           notes: "",
           specialRequirements: "",
         });
@@ -1182,6 +1185,22 @@ export default function PhotographerDetailsClient({ requestedId } = {}) {
                                         durationHours: e.target.value,
                                       }))}
                                      
+                                      required
+                                    />
+                                  </div>
+                                  <div className={styles.modalField}>
+                                    <label htmlFor="feesOffered">Fees Offered *</label>
+                                    <input
+                                      type="number"
+                                      id="feesOffered"
+                                      value={bookingForm.feesOffered}
+                                      min="0"
+                                      step="any"
+                                      onChange={(e) => setBookingForm((prev) => ({
+                                        ...prev,
+                                        feesOffered: e.target.value,
+                                      }))}
+                                      placeholder="e.g., 15000"
                                       required
                                     />
                                   </div>

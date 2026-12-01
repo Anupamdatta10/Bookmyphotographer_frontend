@@ -401,7 +401,7 @@ export default function BookingsPage() {
                             <th>Location</th>
                             <th>Duration</th>
                             <th>Status</th>
-                <th>Amount</th>
+                <th>Fees Offered</th>
                 <th>Created</th>
                 <th>Actions</th>
               </tr>
@@ -493,13 +493,13 @@ export default function BookingsPage() {
                                 )}
                               </td>
                               <td>{booking.eventLocation || "N/A"}</td>
-                              <td>{booking.durationHours ? `${booking.durationHours} hrs` : "N/A"}</td>
+                              <td>{booking.durationHours || "N/A"}</td>
                               <td>
                                 <span className={`${styles.status} ${getStatusClass(booking.status)}`}>
                                   {statusLabels[booking.status?.toLowerCase()] || booking.status}
                                 </span>
                               </td>
-                              <td>₹{booking.totalPrice || 0}</td>
+                              <td>{booking.feesOffered != null ? `₹${booking.feesOffered}` : "N/A"}</td>
                               <td>{formatDateTime(booking.createdAt)}</td>
                               <td>
                                 {booking.status?.toLowerCase() === "pending" ? (
