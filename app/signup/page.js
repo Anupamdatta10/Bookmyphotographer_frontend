@@ -23,7 +23,7 @@ export default function SignUpPage() {
 
   const userTypeOptions = [
     { value: "PHOTOGRAPHER", label: "Photographer" },
-    { value: "PARTNER", label: "Customer" },
+    { value: "PARTNER", label: "Client" },
   ];
 
   const disclaimerMessages = {

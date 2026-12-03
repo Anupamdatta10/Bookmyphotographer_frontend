@@ -189,7 +189,7 @@ function getFieldLabel(field) {
     address2: "Address 2",
     pincode: "Postal code",
     proffession: "Profession",
-    specialties: "Specialties",
+    specialties: "Gears",
     languages: "Languages",
     experienceYears: "Experience (years)",
     minimumDailyFees: "Minimum Daily Fees (₹)",
