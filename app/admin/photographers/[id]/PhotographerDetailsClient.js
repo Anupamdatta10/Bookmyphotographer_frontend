@@ -25,8 +25,8 @@ const EDITABLE_FIELDS = [
   ["minimumDailyFees", "Minimum daily fees (₹)", "number"],
   ["experienceYears", "Experience (years)", "number"],
   ["dob", "Date of birth", "date"],
-  ["specialties", "Specialties", "tags"],
-  ["languages", "Languages", "tags"],
+  ["specialties", "Gears", "text"],
+  ["languages", "Languages", "text"],
   ["bio", "Bio", "textarea"],
   ["about", "About", "textarea"],
 ];
@@ -54,6 +54,13 @@ function value(valueToDisplay) {
     return valueToDisplay.length ? valueToDisplay.join(", ") : "Not available";
   }
   return String(valueToDisplay);
+}
+
+function parseList(valueToParse) {
+  return String(valueToParse ?? "")
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function formatDate(dateValue) {
@@ -88,49 +95,6 @@ function initials(name) {
     .join("") || "P";
 }
 
-function TagInput({ label, tags, onChange }) {
-  const [draft, setDraft] = useState("");
-
-  function addTag() {
-    const next = draft.trim();
-    if (!next || tags.some((tag) => tag.label.toLowerCase() === next.toLowerCase())) {
-      setDraft("");
-      return;
-    }
-    onChange([...tags, { label: next }]);
-    setDraft("");
-  }
-
-  return (
-    <div className={styles.tagInput} aria-label={label}>
-      <div className={styles.tagList}>
-        {tags.map((tag, index) => (
-          <span className={styles.tag} key={`${tag.label}-${index}`}>
-            <span className={styles.tagName}>{tag.label}</span>
-            <button className={styles.tagRemove} type="button" aria-label={`Remove ${tag.label}`} onClick={() => onChange(tags.filter((_, itemIndex) => itemIndex !== index))}>×</button>
-          </span>
-        ))}
-      </div>
-      <input
-        className={styles.tagTextInput}
-        aria-label={`Add ${label.toLowerCase()}`}
-        placeholder="Type and press Enter"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            addTag();
-          }
-          if (event.key === "Backspace" && !draft && tags.length) {
-            onChange(tags.slice(0, -1));
-          }
-        }}
-      />
-    </div>
-  );
-}
-
 export default function PhotographerDetailsPage({ photographerId: requestedId }) {
   const params = useParams();
   const router = useRouter();
@@ -148,8 +112,6 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
   const [isSavingVideoLinks, setIsSavingVideoLinks] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [specialtyTags, setSpecialtyTags] = useState([]);
-  const [languageTags, setLanguageTags] = useState([]);
   const [photoSaving, setPhotoSaving] = useState("");
   const [photoMessage, setPhotoMessage] = useState("");
   const [photoError, setPhotoError] = useState("");
@@ -187,8 +149,6 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
 
         if (current) {
           setPhotographer(profileResult);
-          setSpecialtyTags((profileResult.specialties || []).map((label) => ({ label: String(label) })));
-          setLanguageTags((profileResult.languages || []).map((label) => ({ label: String(label) })));
           setGallery(
             galleryResponse.ok && Array.isArray(galleryResult?.data)
               ? galleryResult.data
@@ -247,11 +207,11 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
     const update = {};
     EDITABLE_FIELDS.forEach(([field, , type]) => {
       const raw = String(formData.get(field) || "").trim();
-      if (type === "number") update[field] = raw === "" ? null : Number(raw);
-      else if (type !== "tags") update[field] = raw || null;
+      if (field === "specialties" || field === "languages") {
+        update[field] = parseList(raw);
+      } else if (type === "number") update[field] = raw === "" ? null : Number(raw);
+      else update[field] = raw || null;
     });
-    update.specialties = specialtyTags.map((tag) => tag.label);
-    update.languages = languageTags.map((tag) => tag.label);
 
     try {
       const token = getAccessToken();
@@ -444,7 +404,7 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
     ["Profession", value(photographer.proffession)],
     ["Experience", photographer.experienceYears == null ? "Not available" : `${photographer.experienceYears} years`],
     ["Date of birth", formatDateOnly(photographer.dob)],
-    ["Specialties", value(photographer.specialties)],
+    ["Gears", value(photographer.specialties)],
     ["Languages", value(photographer.languages)],
     ["Rating", value(photographer.rating)],
     ["Total reviews", value(photographer.totalReviews)],
@@ -488,16 +448,10 @@ export default function PhotographerDetailsPage({ photographerId: requestedId })
                 {EDITABLE_FIELDS.map(([field, label, type]) => (
                   <label className={styles.editField} key={field}>
                     <span>{label}</span>
-                    {type === "tags" ? (
-                      <TagInput
-                        label={label}
-                        tags={field === "specialties" ? specialtyTags : languageTags}
-                        onChange={field === "specialties" ? setSpecialtyTags : setLanguageTags}
-                      />
-                    ) : type === "textarea" ? (
-                      <textarea name={field} rows={4} placeholder={field === "specialties" || field === "languages" ? "Enter one item per line" : undefined} defaultValue={Array.isArray(photographer[field]) && (field === "specialties" || field === "languages") ? photographer[field].join("\n") : photographer[field] || ""} />
+                    {type === "textarea" ? (
+                      <textarea name={field} rows={4} defaultValue={photographer[field] || ""} />
                     ) : (
-                      <input name={field} type={type} min={type === "number" ? 0 : undefined} step={field === "minimumDailyFees" ? "0.01" : "1"} defaultValue={type === "date" && photographer[field] ? String(photographer[field]).slice(0, 10) : Array.isArray(photographer[field]) ? photographer[field].join(", ") : photographer[field] ?? ""} />
+                      <input name={field} type={type} placeholder={field === "specialties" ? "Separate gears with commas" : field === "languages" ? "Separate languages with commas" : undefined} min={type === "number" ? 0 : undefined} step={field === "minimumDailyFees" ? "0.01" : "1"} defaultValue={type === "date" && photographer[field] ? String(photographer[field]).slice(0, 10) : Array.isArray(photographer[field]) ? photographer[field].join(", ") : photographer[field] ?? ""} />
                     )}
                   </label>
                 ))}

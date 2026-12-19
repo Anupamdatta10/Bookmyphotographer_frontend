@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ReactTags } from "react-tag-autocomplete";
 import Swal from "sweetalert2";
 import Navbar from "../components/Navbar";
 import {
@@ -240,6 +239,13 @@ function getEditValue(profile, field) {
   return profile[field] ?? "";
 }
 
+function parseSpecialtyInput(value) {
+  return String(value ?? "")
+    .split(",")
+    .map((specialty) => specialty.trim())
+    .filter(Boolean);
+}
+
 function toDateValue(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -298,7 +304,6 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [specialtyTags, setSpecialtyTags] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [saveMessageIsError, setSaveMessageIsError] = useState(false);
@@ -434,10 +439,6 @@ export default function ProfilePage() {
                     ? "both"
                     : profession[0] ?? "",
               );
-              const specialties = Array.isArray(user.specialties)
-                ? user.specialties
-                : user.specialties ? String(user.specialties).split(",") : [];
-              setSpecialtyTags([...new Set(specialties.map((tag) => String(tag).trim()).filter(Boolean))].map((label) => ({ label, value: label })));
               const birthDate = user.dob ? String(user.dob).slice(0, 10) : "";
               setDobValue(birthDate);
               setIsEditing(true);
@@ -808,9 +809,7 @@ export default function ProfilePage() {
     fieldsToValidate.forEach((field) => {
       let fieldValue;
       if (field === "specialties") {
-        fieldValue = specialtyTags
-          .map((tag) => tag.label.trim())
-          .filter(Boolean);
+        fieldValue = parseSpecialtyInput(value(field));
       } else if (field === "languages") {
         fieldValue = value(field)
           .split(",")
@@ -861,9 +860,7 @@ export default function ProfilePage() {
         selectedProfession === "both"
           ? "photographer and videographer"
           : selectedProfession,
-      specialties: specialtyTags
-        .map((tag) => tag.label.trim())
-        .filter(Boolean),
+      specialties: parseSpecialtyInput(value("specialties")),
       languages: value("languages")
         .split(",")
         .map((language) => language.trim())
@@ -1239,17 +1236,6 @@ export default function ProfilePage() {
                     setSelectedProfession(
                       professionValue,
                     );
-                    const currentSpecialties = Array.isArray(profile.specialties)
-                      ? profile.specialties
-                      : profile.specialties
-                        ? String(profile.specialties).split(",")
-                        : [];
-                    setSpecialtyTags(
-                      [...new Set(currentSpecialties.map((tag) => String(tag).trim()).filter(Boolean))].map((label) => ({
-                        label,
-                        value: label,
-                      })),
-                    );
                     const selectedDob = currentDob
                       ? new Date(`${currentDob}T00:00:00`)
                       : new Date();
@@ -1301,13 +1287,7 @@ export default function ProfilePage() {
                       >
                         <label
                           className={styles.editLabel}
-                          htmlFor={
-                            field === "dob"
-                              ? "dob-picker"
-                              : field === "specialties"
-                                ? "specialties-tags-input"
-                                : field
-                          }
+                          htmlFor={field === "dob" ? "dob-picker" : field}
                         >
                           {label}
                           {mandatoryFields.has(field) && (
@@ -1334,76 +1314,6 @@ export default function ProfilePage() {
                             {fieldErrors[field] && (
                               <small className={styles.editError} role="alert">
                                 {fieldErrors[field]}
-                              </small>
-                            )}
-                          </>
-                        ) : field === "specialties" ? (
-                          <>
-                            <ReactTags
-                              id="specialties-tags"
-                              classNames={{
-                                root: styles.tagInput,
-                                tagList: styles.tagList,
-                                tagListItem: styles.tagListItem,
-                                tag: styles.tag,
-                                tagName: styles.tagName,
-                                comboBox: styles.tagComboBox,
-                                input: styles.tagTextInput,
-                              }}
-                              labelText={label}
-                              placeholderText="Type and press Enter"
-                              activateFirstOption
-                              allowNew
-                              allowResize={false}
-                              renderInput={({ classNames, inputWidth, ...inputProps }) => (
-                                <input
-                                  {...inputProps}
-                                  className={classNames.input}
-                                  style={{ width: inputWidth }}
-                                  onKeyDown={(event) => {
-                                    inputProps.onKeyDown?.(event);
-                                    if (event.key === "Enter") {
-                                      event.preventDefault();
-                                    }
-                                  }}
-                                />
-                              )}
-                              selected={specialtyTags}
-                              onAdd={(tag) => {
-                                setSpecialtyTags((currentTags) =>
-                                  currentTags.some(
-                                    (currentTag) =>
-                                      currentTag.label.toLowerCase() ===
-                                      tag.label.toLowerCase(),
-                                  )
-                                    ? currentTags
-                                    : [...currentTags, tag],
-                                );
-                                const nextTags = specialtyTags.some(
-                                  (currentTag) =>
-                                    currentTag.label.toLowerCase() ===
-                                    tag.label.toLowerCase(),
-                                )
-                                  ? specialtyTags
-                                  : [...specialtyTags, tag];
-                                validateAndSetFieldError(
-                                  "specialties",
-                                  nextTags.map((item) => item.label.trim()).filter(Boolean),
-                                );
-                              }}
-                              onDelete={(tagIndex) => {
-                                setSpecialtyTags((currentTags) =>
-                                  currentTags.filter((_, index) => index !== tagIndex),
-                                )
-                                validateAndSetFieldError(
-                                  "specialties",
-                                  specialtyTags.filter((_, index) => index !== tagIndex),
-                                );
-                              }}
-                            />
-                            {fieldErrors.specialties && (
-                              <small className={styles.editError} role="alert">
-                                {fieldErrors.specialties}
                               </small>
                             )}
                           </>
@@ -1715,12 +1625,27 @@ export default function ProfilePage() {
                               name={field}
                               type={type}
                               defaultValue={getEditValue(profile, field)}
+                              placeholder={
+                                field === "specialties"
+                                  ? "Separate gears with commas"
+                                  : undefined
+                              }
                               required={field === "name" || field === "email"}
                               onBlur={(event) =>
-                                validateAndSetFieldError(field, event.target.value)
+                                validateAndSetFieldError(
+                                  field,
+                                  field === "specialties"
+                                    ? parseSpecialtyInput(event.target.value)
+                                    : event.target.value,
+                                )
                               }
                               onChange={(event) =>
-                                validateAndSetFieldError(field, event.target.value)
+                                validateAndSetFieldError(
+                                  field,
+                                  field === "specialties"
+                                    ? parseSpecialtyInput(event.target.value)
+                                    : event.target.value,
+                                )
                               }
                               aria-invalid={Boolean(fieldErrors[field])}
                               min={
