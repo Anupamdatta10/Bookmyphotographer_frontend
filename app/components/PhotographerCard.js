@@ -1,8 +1,48 @@
+"use client";
+
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "../page.module.css";
 
+const photographerImageCache = new Map();
+const MAX_CACHED_PHOTOGRAPHER_IMAGES = 30;
+
+function preloadPhotographerImage(src) {
+  if (!src) return;
+
+  const cachedImage = photographerImageCache.get(src);
+  if (cachedImage) {
+    photographerImageCache.delete(src);
+    photographerImageCache.set(src, cachedImage);
+    return;
+  }
+
+  const image = new window.Image();
+  image.decoding = "async";
+  image.fetchPriority = "low";
+  image.addEventListener(
+    "error",
+    () => {
+      if (photographerImageCache.get(src) === image) {
+        photographerImageCache.delete(src);
+      }
+    },
+    { once: true },
+  );
+  photographerImageCache.set(src, image);
+  if (photographerImageCache.size > MAX_CACHED_PHOTOGRAPHER_IMAGES) {
+    const oldestSrc = photographerImageCache.keys().next().value;
+    photographerImageCache.delete(oldestSrc);
+  }
+  image.src = src;
+}
+
 export default function PhotographerCard({ person }) {
+  useEffect(() => {
+    preloadPhotographerImage(person.image);
+  }, [person.image]);
+
   const professionValue = Array.isArray(person.proffession)
     ? person.proffession.filter(Boolean).join(" and ")
     : person.proffession;

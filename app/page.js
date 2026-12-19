@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./page.module.css";
 import Navbar from "./components/Navbar";
@@ -14,6 +14,11 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "";
 const PAGE_SIZE = 10;
 const PRICE_RANGE_MIN = 0;
+const DEFAULT_HERO_IMAGES = [
+  "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1800&q=85",
+  "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1800&q=85",
+];
 
 function addDailyFeeRangeParams(params, range) {
   if (!range) return;
@@ -198,6 +203,8 @@ function AvailabilityDatePicker({ value, onChange }) {
 
 export default function Home() {
   const [slide, setSlide] = useState(0);
+  const [displayedHeroImage, setDisplayedHeroImage] = useState(DEFAULT_HERO_IMAGES[0]);
+  const heroImageCacheRef = useRef(new Map());
   const [partners, setPartners] = useState([]);
   const [partnersLoading, setPartnersLoading] = useState(true);
   const [partnersError, setPartnersError] = useState("");
@@ -405,19 +412,42 @@ export default function Home() {
     }
   }, [partnersHasMore, partnersPage]);
 
-  // Default fallback images if no custom hero images are set
-  const defaultHeroImages = [
-    "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=85",
-    "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1800&q=85",
-    "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1800&q=85",
-  ];
-
   // Use custom hero images if available, otherwise fall back to default rotation
   // Only use backend images after they're loaded to avoid SSR flash of default images
-  const heroImages = heroConfigLoaded && heroConfig.images.length > 0
-    ? heroConfig.images.map((img) => getUploadUrl(typeof img === "string" ? img : img.url))
-    : defaultHeroImages;
+  const heroImages = useMemo(
+    () => heroConfigLoaded && heroConfig.images.length > 0
+      ? heroConfig.images.map((img) => getUploadUrl(typeof img === "string" ? img : img.url))
+      : DEFAULT_HERO_IMAGES,
+    [heroConfig.images, heroConfigLoaded],
+  );
   const activeSlide = slide % heroImages.length;
+
+  useEffect(() => {
+    heroImages.forEach((url) => {
+      if (!url || heroImageCacheRef.current.has(url)) return;
+      const image = new window.Image();
+      image.decoding = "async";
+      heroImageCacheRef.current.set(url, image);
+      image.src = url;
+    });
+
+    const activeImageUrl = heroImages[activeSlide];
+    const activeImage = heroImageCacheRef.current.get(activeImageUrl);
+    if (!activeImage) return;
+
+    let isCurrent = true;
+    activeImage.decode().then(() => {
+      if (isCurrent) setDisplayedHeroImage(activeImageUrl);
+    }).catch((error) => {
+      if (isCurrent) {
+        console.error("Failed to load hero image:", activeImageUrl, error);
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [heroImages, activeSlide]);
 
   useEffect(() => {
     if (!heroConfigLoaded || heroImages.length <= 1) return;
@@ -647,10 +677,10 @@ export default function Home() {
         ) : (
           <>
             <div
-              key={slide}
+              key={displayedHeroImage}
               className={styles.heroImage}
               style={{
-                backgroundImage: `linear-gradient(90deg, rgba(4, 20, 28, .68), rgba(4, 20, 28, .06)), url(${heroImages[activeSlide]})`,
+                backgroundImage: `linear-gradient(90deg, rgba(4, 20, 28, .68), rgba(4, 20, 28, .06)), url(${displayedHeroImage})`,
               }}
             />
             {heroImages.length > 1 && (

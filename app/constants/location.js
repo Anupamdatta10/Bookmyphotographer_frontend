@@ -150,7 +150,9 @@ export const WEST_BENGAL_CITIES_BY_DISTRICT = {
     { value: 'baruipur', label: 'Baruipur' },
     { value: 'canning', label: 'Canning' },
     { value: 'diamond_harbour', label: 'Diamond Harbour' },
-    { value: 'kakdwip', label: 'Kakdwip' }
+    { value: 'kakdwip', label: 'Kakdwip' },
+    { value: 'sonarpur', label: 'Sonarpur' },
+    { value: 'jaynagar_majilpur', label: 'Jaynagar-Majilpur' },
   ],
   uttar_dinajpur: [
     { value: 'raiganj', label: 'Raiganj' },
