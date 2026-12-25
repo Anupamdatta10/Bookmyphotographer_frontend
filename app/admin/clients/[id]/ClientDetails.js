@@ -49,10 +49,10 @@ function formatDate(value) {
     : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function ClientDetails() {
+export default function ClientDetails({ clientId: requestedId }) {
   const params = useParams();
   const router = useRouter();
-  const clientId = params?.id;
+  const clientId = requestedId || params?.id;
   const [client, setClient] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");

@@ -277,7 +277,7 @@ export default function ClientsPage() {
                     <td>
                       <Link
                         className={styles.clientLink}
-                        href={`/admin/clients/${encodeURIComponent(client.id)}`}
+                        href={`/admin/clients/details/?id=${encodeURIComponent(client.id)}`}
                       >
                         {client.name || "Unnamed client"}
                       </Link>
