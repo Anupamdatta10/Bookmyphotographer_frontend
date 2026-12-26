@@ -349,6 +349,7 @@ export default function SignUpPage() {
                       <li>Provide accurate account and profile information.</li>
                       <li>Follow booking, payment, and cancellation policies.</li>
                       <li>Respect other users and upload only content you are allowed to share.</li>
+                      <li>Do NOT publish your contact details anywhere.</li>
                     </ul>
                     <Link href="/terms-and-conditions" target="_blank">
                       Read the complete Terms &amp; Conditions
