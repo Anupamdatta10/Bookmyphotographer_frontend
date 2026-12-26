@@ -32,16 +32,11 @@
 }
 
 .avatar {
-  display: grid;
   width: 90px;
   height: 90px;
-  place-items: center;
   border: 3px solid rgb(255 255 255 / 75%);
   border-radius: 50%;
-  background: rgb(255 255 255 / 15%);
-  color: #fff;
-  font-size: 30px;
-  font-weight: 800;
+  object-fit: cover;
 }
 
 .heroContent {

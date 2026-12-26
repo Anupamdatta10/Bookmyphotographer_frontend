@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./page.module.css";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "";
+const FALLBACK_IMAGE = `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/defolt_profile_pic.jpg`;
 const sensitiveFieldPattern = /password|token|secret|otp|credential/i;
 
 function getAccessToken() {
@@ -47,6 +49,12 @@ function formatDate(value) {
   return Number.isNaN(date.getTime())
     ? formatValue(value)
     : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function getProfileImageUrl(path) {
+  if (!path) return FALLBACK_IMAGE;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${BACKEND_URL}${path}`;
 }
 
 export default function ClientDetails({ clientId: requestedId }) {
@@ -108,6 +116,7 @@ export default function ClientDetails({ clientId: requestedId }) {
       .filter(
         ([key, value]) =>
           key !== "__v" &&
+          key !== "profileImageUrl" &&
           !sensitiveFieldPattern.test(key),
       )
       .map(([key, value]) => [
@@ -140,12 +149,7 @@ export default function ClientDetails({ clientId: requestedId }) {
   }
 
   const clientName = client.name || "Unnamed client";
-  const initials = clientName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "C";
+  const profileImage = getProfileImageUrl(client.profileImageUrl);
 
   return (
     <div className={styles.page}>
@@ -154,7 +158,14 @@ export default function ClientDetails({ clientId: requestedId }) {
       </Link>
 
       <section className={styles.hero}>
-        <div className={styles.avatar} aria-hidden="true">{initials}</div>
+        <Image
+          className={styles.avatar}
+          src={profileImage}
+          alt={`${clientName} profile`}
+          width={90}
+          height={90}
+          unoptimized
+        />
         <div className={styles.heroContent}>
           <p className={styles.eyebrow}>CLIENT PROFILE</p>
           <h1>{clientName}</h1>
